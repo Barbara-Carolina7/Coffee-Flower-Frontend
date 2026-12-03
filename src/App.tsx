@@ -6,6 +6,7 @@ import Home from "./pages/Home";
 import Productos, { type Product } from "./pages/Productos";
 import Categorias from "./pages/Categorias";
 import Cart from "./pages/Cart";
+import MisPedidos from "./pages/MisPedidos";
 import Dashboard from "./pages/Dashboard";
 import Colaborador from "./pages/Colaborador";
 
@@ -28,7 +29,8 @@ type Page =
   | "categorias"
   | "carrito"
   | "dashboard"
-  | "colaborador";
+  | "colaborador"
+  | "mis-pedidos";
 
 function obtenerCategoria(product: Product): string {
   const categoria = String(product.categoria ?? "")
@@ -63,7 +65,9 @@ function obtenerCategoria(product: Product): string {
     categoria.includes("dulce") ||
     categoria.includes("repostería") ||
     categoria.includes("reposteria") ||
-    palabrasPasteleria.some((palabra) => nombre.includes(palabra))
+    palabrasPasteleria.some((palabra) =>
+      nombre.includes(palabra)
+    )
   ) {
     return "Pastelería";
   }
@@ -88,7 +92,10 @@ function obtenerCategoria(product: Product): string {
   return product.categoria?.trim() || "Café";
 }
 
-function obtenerEmoji(product: Product, categoria: string): string {
+function obtenerEmoji(
+  product: Product,
+  categoria: string
+): string {
   if (product.emoji?.trim()) {
     return product.emoji;
   }
@@ -108,7 +115,7 @@ export default function App() {
   const [sendingOrder, setSendingOrder] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // Obtener los grupos del usuario autenticado en Cognito.
+  // Obtener grupos del usuario autenticado en Cognito.
   const groupsValue = auth.user?.profile?.["cognito:groups"];
 
   const groups: string[] = Array.isArray(groupsValue)
@@ -203,6 +210,7 @@ export default function App() {
         });
 
         setProducts(productosPreparados);
+
         setMessage(
           productosPreparados.length === 0
             ? "Todavía no hay productos registrados en el catálogo."
@@ -247,7 +255,7 @@ export default function App() {
     0
   );
 
-  // Iniciar sesión mediante el proveedor OIDC configurado.
+  // Iniciar sesión.
   const login = () => {
     setMessage("");
 
@@ -259,7 +267,7 @@ export default function App() {
     });
   };
 
-  // Cerrar sesión local y en Cognito.
+  // Cerrar sesión.
   const logout = async () => {
     if (loggingOut) return;
 
@@ -314,6 +322,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // Navegación protegida por roles.
   const abrirPagina = (page: Page) => {
     if (page === "dashboard" && role !== "Administrador") {
       setMessage(
@@ -329,12 +338,19 @@ export default function App() {
       return;
     }
 
+    if (page === "mis-pedidos" && role !== "Cliente") {
+      setMessage(
+        "Mis pedidos está disponible solamente para clientes."
+      );
+      return;
+    }
+
     setActivePage(page);
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Enviar el pedido al backend.
+  // Enviar pedido al backend.
   async function checkout() {
     if (!auth.isAuthenticated) {
       setMessage("Inicia sesión para continuar con tu pedido.");
@@ -489,6 +505,19 @@ export default function App() {
               >
                 Carrito ({cartCount})
               </a>
+
+              <a
+                href="#mis-pedidos"
+                aria-current={
+                  activePage === "mis-pedidos" ? "page" : undefined
+                }
+                onClick={(event) => {
+                  event.preventDefault();
+                  abrirPagina("mis-pedidos");
+                }}
+              >
+                Mis pedidos
+              </a>
             </>
           )}
 
@@ -578,6 +607,13 @@ export default function App() {
           onAdd={add}
           onRemove={remove}
           onCheckout={() => void checkout()}
+        />
+      )}
+
+      {role === "Cliente" && activePage === "mis-pedidos" && (
+        <MisPedidos
+          apiUrl={API_URL}
+          authHeaders={authHeaders}
         />
       )}
 
