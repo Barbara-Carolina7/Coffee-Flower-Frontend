@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "react-oidc-context";
 
@@ -621,6 +620,7 @@ export default function App() {
         <Dashboard
           email={email}
           onBack={() => abrirPagina("inicio")}
+          authHeaders={authHeaders}
         />
       )}
 

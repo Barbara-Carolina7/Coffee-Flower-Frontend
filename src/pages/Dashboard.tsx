@@ -1,9 +1,9 @@
-
 import { useCallback, useEffect, useState } from "react";
 
 type DashboardProps = {
   email: string;
   onBack: () => void;
+  authHeaders: () => HeadersInit;
 };
 
 type Producto = {
@@ -157,7 +157,7 @@ const normalizarPedido = (dato: unknown): Pedido => {
   };
 };
 
-export default function Dashboard({ email, onBack }: DashboardProps) {
+export default function Dashboard({ email, onBack, authHeaders }: DashboardProps) {
   const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
   const [seccion, setSeccion] = useState("resumen");
@@ -198,7 +198,10 @@ export default function Dashboard({ email, onBack }: DashboardProps) {
     setErrorPedidos("");
 
     try {
-      const respuesta = await fetch(`${API_URL}/api/pedidos`);
+      const respuesta = await fetch(`${API_URL}/api/pedidos`, {
+        method: "GET",
+        headers: authHeaders(),
+      });
 
       if (!respuesta.ok) {
         throw new Error(
@@ -223,7 +226,7 @@ export default function Dashboard({ email, onBack }: DashboardProps) {
     } finally {
       setCargandoPedidos(false);
     }
-  }, [API_URL]);
+  }, [API_URL, authHeaders]);
 
   const cargarProductos = useCallback(async () => {
     if (!API_URL) {
@@ -313,6 +316,7 @@ export default function Dashboard({ email, onBack }: DashboardProps) {
     try {
       const respuesta = await fetch(`${API_URL}/api/reportes/compras`, {
         method: "POST",
+        headers: authHeaders(),
       });
 
       const datos: InformeRespuesta = await respuesta.json().catch(() => ({}));
